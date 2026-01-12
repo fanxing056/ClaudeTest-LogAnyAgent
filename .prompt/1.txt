@@ -1,0 +1,5 @@
+请按照 @.prompt/requirement.md 文件中的描述，帮我输出一个 MarkDown 格式的详细需求文档，输出到 ./docs 目录下
+
+clear
+
+请根据 @docs/requirements.md 文件中的描述，为我实现日志分析Agent v1.0(MVP版本)的开发

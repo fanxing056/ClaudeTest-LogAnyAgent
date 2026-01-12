@@ -1,0 +1,52 @@
+2024-01-15 10:30:00 INFO [main] Starting application...
+2024-01-15 10:30:01 INFO [config] Loading configuration from config.json
+2024-01-15 10:30:01 DEBUG [config] Config loaded successfully
+2024-01-15 10:30:02 INFO [database] Connecting to database...
+2024-01-15 10:30:03 INFO [database] Database connection established
+2024-01-15 10:30:04 INFO [server] Starting HTTP server on port 8080
+2024-01-15 10:30:05 INFO [server] Server started successfully
+
+2024-01-15 10:35:10 INFO [request] POST /api/users - Request received
+2024-01-15 10:35:11 DEBUG [request] Request payload: {"name": "John", "email": "john@example.com"}
+2024-01-15 10:35:11 ERROR [database] Failed to execute query: INSERT INTO users (name, email) VALUES (?, ?)
+2024-01-15 10:35:11 ERROR [database] Error: Duplicate entry 'john@example.com' for key 'users.email'
+2024-01-15 10:35:11 ERROR [api] Failed to create user: Email already exists
+2024-01-15 10:35:11 INFO [request] POST /api/users - Response: 400 Bad Request
+
+2024-01-15 10:40:20 INFO [request] GET /api/users/123 - Request received
+2024-01-15 10:40:21 DEBUG [database] Executing query: SELECT * FROM users WHERE id = ?
+2024-01-15 10:40:21 ERROR [database] Failed to execute query: SELECT * FROM users WHERE id = ?
+2024-01-15 10:40:21 ERROR [database] Error: Unknown column 'status' in 'field list'
+2024-01-15 10:40:21 ERROR [api] Failed to get user: Database error
+2024-01-15 10:40:21 INFO [request] GET /api/users/123 - Response: 500 Internal Server Error
+
+2024-01-15 10:45:30 INFO [background] Starting background job processing
+2024-01-15 10:45:31 DEBUG [background] Loading pending jobs from database
+2024-01-15 10:45:32 ERROR [background] Failed to load background jobs
+2024-01-15 10:45:32 ERROR [background] Exception: Connection timeout - could not connect to job queue server at redis://localhost:6379
+2024-01-15 10:45:32 WARN [background] Retrying in 30 seconds...
+2024-01-15 10:46:02 ERROR [background] Retry failed - Connection timeout
+2024-01-15 10:46:02 FATAL [background] Max retries exceeded. Shutting down background job processor.
+
+2024-01-15 10:50:00 INFO [test] Running test suite: TestUserService
+2024-01-15 10:50:01 INFO [test] test_create_user - Started
+2024-01-15 10:50:02 DEBUG [test] Creating user with valid data
+2024-01-15 10:50:03 ERROR [test] test_create_user - FAILED
+2024-01-15 10:50:03 ERROR [test] AssertionError: Expected status code 201, got 500
+2024-01-15 10:50:03 ERROR [test] Traceback (most recent call last):
+2024-01-15 10:50:03 ERROR [test]   File "/app/tests/test_user_service.py", line 45, in test_create_user
+2024-01-15 10:50:03 ERROR [test]     self.assertEqual(response.status_code, 201)
+2024-01-15 10:50:03 ERROR [test] AssertionError: 201 != 500
+
+2024-01-15 10:50:10 INFO [test] test_get_user - Started
+2024-01-15 10:50:11 DEBUG [test] Getting user by ID
+2024-01-15 10:50:12 ERROR [test] test_get_user - FAILED
+2024-01-15 10:50:12 ERROR [test] AttributeError: 'NoneType' object has no attribute 'to_dict'
+2024-01-15 10:50:12 ERROR [test] Traceback (most recent call last):
+2024-01-15 10:50:12 ERROR [test]   File "/app/tests/test_user_service.py", line 52, in test_get_user
+2024-01-15 10:50:12 ERROR [test]     result = user.to_dict()
+2024-01-15 10:50:12 ERROR [test] AttributeError: 'NoneType' object has no attribute 'to_dict'
+
+2024-01-15 10:55:00 INFO [test] Test suite completed: 2 tests, 0 passed, 2 failed
+2024-01-15 10:55:01 INFO [main] Shutting down application...
+2024-01-15 10:55:02 INFO [main] Application stopped

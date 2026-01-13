@@ -28,7 +28,7 @@ def main():
         llm=LLMConfig(
             provider=LLMProvider.ZHIPU,
             model_name="glm-4.7",
-            api_key="e1533e94c7394847a795fa88b26496b0.wNv8XHlakW4GoRSb",  # 请替换为实际的 API Key
+            api_key="xxx",  # 请替换为实际的 API Key
         ),
         log_analysis=LogAnalysisConfig(
             max_log_lines=1_000_000,

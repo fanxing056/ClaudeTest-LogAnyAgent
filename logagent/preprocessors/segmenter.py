@@ -29,8 +29,10 @@ class LogSegmenter(BasePreprocessor):
         Args:
             config: Configuration dictionary
         """
-        super().__init__(config or {})
-        self.segment_by = config.get("segment_by", "level") if config else "level"
+        # Initialize attributes before calling super().__init__() to avoid issues with validate()
+        config = config or {}
+        self.segment_by = config.get("segment_by", "level")
+        super().__init__(config)
 
     def validate(self) -> bool:
         """Validate the segmenter configuration."""

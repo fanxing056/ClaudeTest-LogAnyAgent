@@ -11,11 +11,11 @@ from pathlib import Path
 # 添加项目路径
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-from config.settings import Settings, LLMConfig, LogAnalysisConfig, LLMProvider
-from schedulers.task_manager import TaskManager
-from schedulers.executor import TaskExecutor
-from reporters.markdown_reporter import MarkdownReporter
-from utils.logger import setup_logger
+from logagent.config.settings import Settings, LLMConfig, LogAnalysisConfig, LLMProvider
+from logagent.schedulers.task_manager import TaskManager
+from logagent.schedulers.executor import TaskExecutor
+from logagent.reporters.markdown_reporter import MarkdownReporter
+from logagent.utils.logger import setup_logger
 
 
 def main():
@@ -26,9 +26,9 @@ def main():
     # 创建配置
     settings = Settings(
         llm=LLMConfig(
-            provider=LLMProvider.OPENAI,
-            model_name="gpt-3.5-turbo",
-            api_key="your-api-key-here",  # 请替换为实际的 API Key
+            provider=LLMProvider.ZHIPU,
+            model_name="glm-4.7",
+            api_key="e1533e94c7394847a795fa88b26496b0.wNv8XHlakW4GoRSb",  # 请替换为实际的 API Key
         ),
         log_analysis=LogAnalysisConfig(
             max_log_lines=1_000_000,

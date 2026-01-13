@@ -29,10 +29,12 @@ class LogNormalizer(BasePreprocessor):
                 - normalize_timestamps: Whether to normalize timestamps
                 - strip_whitespace: Whether to strip whitespace from messages
         """
-        super().__init__(config or {})
-        self.default_level = config.get("default_level", "INFO") if config else "INFO"
-        self.normalize_timestamps = config.get("normalize_timestamps", True) if config else True
-        self.strip_whitespace = config.get("strip_whitespace", True) if config else True
+        # Initialize attributes before calling super().__init__() to avoid issues with validate()
+        config = config or {}
+        self.default_level = config.get("default_level", "INFO")
+        self.normalize_timestamps = config.get("normalize_timestamps", True)
+        self.strip_whitespace = config.get("strip_whitespace", True)
+        super().__init__(config)
 
     def validate(self) -> bool:
         """Validate the normalizer configuration."""

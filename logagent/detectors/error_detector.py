@@ -48,10 +48,12 @@ class ErrorDetector(BaseAnalyzer):
                 - context_lines: Number of context lines to extract
                 - ignore_patterns: List of patterns to ignore
         """
-        super().__init__(config or {})
-        self.error_keywords = config.get("error_keywords", self.DEFAULT_ERROR_KEYWORDS) if config else self.DEFAULT_ERROR_KEYWORDS
-        self.context_lines = config.get("context_lines", 10) if config else 10
-        self.ignore_patterns = config.get("ignore_patterns", []) if config else []
+        # Initialize attributes before calling super().__init__() to avoid issues with validate()
+        config = config or {}
+        self.error_keywords = config.get("error_keywords", self.DEFAULT_ERROR_KEYWORDS)
+        self.context_lines = config.get("context_lines", 10)
+        self.ignore_patterns = config.get("ignore_patterns", [])
+        super().__init__(config)
 
     def validate(self) -> bool:
         """Validate the detector configuration."""

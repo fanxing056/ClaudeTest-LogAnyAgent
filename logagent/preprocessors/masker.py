@@ -46,11 +46,13 @@ class SensitiveInfoMasker(BasePreprocessor):
                 - patterns: List of pattern names to enable (default: all)
                 - custom_patterns: Dict of custom pattern name -> regex
         """
-        super().__init__(config or {})
-        self.mask_char = config.get("mask_char", "*") if config else "*"
-        enabled = config.get("patterns", list(self.PATTERNS.keys())) if config else list(self.PATTERNS.keys())
+        # Initialize attributes before calling super().__init__() to avoid issues with validate()
+        config = config or {}
+        self.mask_char = config.get("mask_char", "*")
+        enabled = config.get("patterns", list(self.PATTERNS.keys()))
         self.enabled_patterns = {p: self.PATTERNS[p] for p in enabled if p in self.PATTERNS}
-        self.enabled_patterns.update(config.get("custom_patterns", {}) if config else {})
+        self.enabled_patterns.update(config.get("custom_patterns", {}))
+        super().__init__(config)
 
     def validate(self) -> bool:
         """Validate the masker configuration."""

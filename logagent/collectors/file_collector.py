@@ -33,10 +33,12 @@ class FileCollector(BaseLogCollector):
                 - max_lines: Maximum lines to read per file
                 - follow_symlinks: Whether to follow symbolic links
         """
-        super().__init__(config)
+        # Initialize attributes before calling super().__init__() to avoid issues with validate()
         self.encoding = config.get("encoding", "utf-8")
         self.max_lines = config.get("max_lines", 1_000_000)
         self.follow_symlinks = config.get("follow_symlinks", False)
+        self.parser = None  # Will be set after super().__init__()
+        super().__init__(config)
         self.parser = LogParser(self.encoding)
 
     def validate(self) -> bool:

@@ -1,7 +1,7 @@
 """
 Log analyzer agent for analyzing log entries.
 
-This module provides the main AI agent for log analysis.
+This module provides the main AI agent for log analysis using LangChain 1.2.3 APIs.
 """
 
 import uuid
@@ -25,6 +25,8 @@ class LogAnalyzer(BaseAgent):
     - Error classification
     - Root cause analysis
     - Solution recommendations
+
+    Built with LangChain 1.2.3 create_agent API.
     """
 
     def __init__(self, settings: Settings):
@@ -34,30 +36,26 @@ class LogAnalyzer(BaseAgent):
         Args:
             settings: Application settings
         """
-        super().__init__(settings.__dict__ if hasattr(settings, "__dict__") else {})
+        # Initialize settings before calling super().__init__() to avoid issues with validate()
         self.settings = settings
-
-        # Import LangChain components
-        try:
-            from langchain.agents import AgentExecutor, create_openai_functions_agent
-            from langchain.prompts import ChatPromptTemplate, MessagesPlaceholder
-            from langchain_core.messages import SystemMessage
-            from ..tools.langchain_tools import create_langchain_tools
-        except ImportError as e:
-            raise AnalysisError(f"LangChain not properly installed: {e}")
+        self.llm_manager = None
+        self.tools = None
+        self.agent = None
+        super().__init__(settings.__dict__ if hasattr(settings, "__dict__") else {})
 
         # Initialize LLM manager
         from .llm_manager import LLMManager
         self.llm_manager = LLMManager(settings.llm)
 
         # Create tools
+        from ..tools.langchain_tools import create_langchain_tools
         tool_config = {
             "source_roots": settings.log_analysis.source_roots,
             "config_dirs": settings.log_analysis.config_dirs,
         }
         self.tools = create_langchain_tools(tool_config)
 
-        # Create agent executor
+        # Create agent
         self._setup_agent()
 
     def validate(self) -> bool:
@@ -66,32 +64,27 @@ class LogAnalyzer(BaseAgent):
         return True
 
     def _setup_agent(self) -> None:
-        """Set up the LangChain agent."""
-        from langchain.agents import create_openai_functions_agent
-        from langchain.agents import AgentExecutor
-        from langchain.prompts import ChatPromptTemplate, MessagesPlaceholder
-        from langchain_core.messages import SystemMessage
+        """
+        Set up the LangChain agent using create_agent.
 
-        llm = self.llm_manager.get_llm()
+        LangChain 1.2.3 provides create_agent as a simpler way to create agents.
+        """
+        try:
+            from langchain.agents import create_agent
+        except ImportError:
+            raise AnalysisError("LangChain 1.2.3 not installed. Install with: pip install 'langchain==1.2.3'")
 
-        # Create prompt template
-        prompt = ChatPromptTemplate.from_messages([
-            SystemMessage(content=PromptTemplates.SYSTEM_PROMPT),
-            MessagesPlaceholder(variable_name="chat_history", optional=True),
-            ("human", "{input}"),
-            MessagesPlaceholder(variable_name="agent_scratchpad"),
-        ])
+        # Get the model
+        model = self.llm_manager.get_llm()
 
-        # Create agent
-        agent = create_openai_functions_agent(llm, self.tools, prompt)
+        # System prompt for the agent
+        system_prompt = PromptTemplates.SYSTEM_PROMPT
 
-        # Create executor
-        self.agent_executor = AgentExecutor(
-            agent=agent,
+        # Create agent with LangChain 1.2.3 API
+        self.agent = create_agent(
+            model=model,
             tools=self.tools,
-            verbose=True,
-            max_iterations=5,
-            handle_parsing_errors=True,
+            system_prompt=system_prompt,
         )
 
     def analyze(
@@ -113,8 +106,13 @@ class LogAnalyzer(BaseAgent):
             # Build analysis prompt
             analysis_prompt = self._build_analysis_prompt(log_entries, error_infos)
 
-            # Run agent analysis
-            result = self.agent_executor.invoke({"input": analysis_prompt})
+            # Run agent analysis using LangChain 1.2.3 invoke
+            result = self.agent.invoke({
+                "messages": [{"role": "user", "content": analysis_prompt}]
+            })
+
+            # Extract the response from the result
+            response_content = self._extract_response_content(result)
 
             # Create analysis result
             analysis_result = AnalysisResult(
@@ -123,12 +121,12 @@ class LogAnalyzer(BaseAgent):
                 total_lines=len(log_entries),
                 error_count=len(error_infos),
                 errors=error_infos,
-                summary=result.get("output", ""),
+                summary=response_content,
                 analysis_time=datetime.now(),
             )
 
             # Update error info with AI analysis
-            self._update_errors_with_ai_analysis(error_infos, result)
+            self._update_errors_with_ai_analysis(error_infos, response_content)
 
             return analysis_result
 
@@ -162,8 +160,11 @@ class LogAnalyzer(BaseAgent):
         )
 
         try:
-            result = self.agent_executor.invoke({"input": prompt})
-            return {"analysis": result.get("output", "")}
+            result = self.agent.invoke({
+                "messages": [{"role": "user", "content": prompt}]
+            })
+            response = self._extract_response_content(result)
+            return {"analysis": response}
         except Exception as e:
             return {"analysis": f"Analysis failed: {e}"}
 
@@ -179,10 +180,53 @@ class LogAnalyzer(BaseAgent):
             Agent response
         """
         try:
-            result = self.agent_executor.invoke({"input": message})
-            return result.get("output", "")
+            result = self.agent.invoke({
+                "messages": [{"role": "user", "content": message}]
+            })
+            return self._extract_response_content(result)
         except Exception as e:
             return f"Error: {e}"
+
+    def _extract_response_content(self, result: Any) -> str:
+        """
+        Extract the response content from agent result.
+
+        Args:
+            result: Result from agent.invoke()
+
+        Returns:
+            Response content as string
+        """
+        # Handle different response formats from LangChain 1.2.3
+        if isinstance(result, dict):
+            # Try common keys
+            if "messages" in result:
+                messages = result["messages"]
+                if messages and len(messages) > 0:
+                    last_message = messages[-1]
+                    if isinstance(last_message, dict) and "content" in last_message:
+                        return last_message["content"]
+                    elif hasattr(last_message, "content"):
+                        return last_message.content
+
+            # Try output key
+            if "output" in result:
+                return result["output"]
+
+            # Try response key
+            if "response" in result:
+                return result["response"]
+
+            # Try content key
+            if "content" in result:
+                return result["content"]
+
+        # If result is a string, return it directly
+        if isinstance(result, str):
+            return result
+
+        # Fallback: convert to string
+        return str(result)
 
     def _build_analysis_prompt(
         self, log_entries: List[LogEntry], error_infos: List[ErrorInfo]
@@ -200,18 +244,15 @@ class LogAnalyzer(BaseAgent):
         )
 
     def _update_errors_with_ai_analysis(
-        self, error_infos: List[ErrorInfo], analysis_result: Dict[str, Any]
+        self, error_infos: List[ErrorInfo], analysis_output: str
     ) -> None:
         """Update error info with AI-generated analysis."""
-        output = analysis_result.get("output", "")
-
         # Try to extract structured information from the output
-        # This is a simple implementation - could be enhanced with better parsing
         for error in error_infos:
             # Look for error-specific analysis in the output
-            if error.error_type in output:
+            if error.error_type in analysis_output:
                 # Extract relevant section
-                lines = output.split("\n")
+                lines = analysis_output.split("\n")
                 in_section = False
                 section_lines = []
 

@@ -6,7 +6,7 @@ for error analysis.
 """
 
 import json
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 from pathlib import Path
 
 from .base import BaseTool

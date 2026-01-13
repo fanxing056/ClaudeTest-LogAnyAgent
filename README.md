@@ -35,7 +35,7 @@ LogAnyAgent 是一个基于大模型的智能日志分析 Agent，用于自动�
 git clone https://github.com/yourusername/LogAnyAgent.git
 cd LogAnyAgent
 
-# 安装依赖
+# 安装依赖 (LangChain 1.2.3)
 pip install -r requirements.txt
 
 # 或使用 pip install -e . 进行开发安装
